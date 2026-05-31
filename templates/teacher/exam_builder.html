@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{% if exam %}Edit: {{ exam.title }}{% else %}New Exam{% endif %} - Exam Builder{% endblock %}
+
+{% block content %}
+<form method="post" id="builder-form">
+{% csrf_token %}
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">📝 Exam Builder</h2>
+        <p class="text-secondary mb-0">
+            {% if exam %}Editing: <strong>{{ exam.title }}</strong>{% else %}Create a new exam from scratch.{% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'teacher_results' %}" class="btn btn-outline-secondary">← Results</a>
+        <button type="submit" class="btn btn-primary px-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16">
+              <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v4.5h2a.5.5 0 0 1 .354.854l-2.5 2.5a.5.5 0 0 1-.707 0l-2.5-2.5A.5.5 0 0 1 5.5 6.5h2V2a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h2.5a.5.5 0 0 1 0 1H2z"/>
+            </svg>
+            Save Exam
+        </button>
+    </div>
+</div>
+
+<!-- SECTION 1: Exam Details -->
+<div class="glass-panel mb-4">
+    <h5 class="mb-4" style="color: var(--primary-color);">① Exam Details</h5>
+    <div class="row g-3">
+        <div class="col-12">
+            <label class="form-label">Exam Title *</label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+            <label class="form-label">Description</label>
+            {{ form.description }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Start Date & Time *</label>
+            {{ form.start_time }}
+            {% if form.start_time.errors %}<div class="text-danger small mt-1">{{ form.start_time.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">End Date & Time *</label>
+            {{ form.end_time }}
+            {% if form.end_time.errors %}<div class="text-danger small mt-1">{{ form.end_time.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Duration (minutes) *</label>
+            {{ form.duration_minutes }}
+            {% if form.duration_minutes.errors %}<div class="text-danger small mt-1">{{ form.duration_minutes.errors }}</div>{% endif %}
+        </div>
+        <div class="col-12 d-flex align-items-center gap-2 mt-2">
+            {{ form.is_active }}
+            <label class="form-label mb-0">Active (visible to students)</label>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 2: Questions Builder -->
+<div class="mb-3 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0" style="color: var(--primary-color);">② Questions</h5>
+    <button type="button" class="btn btn-outline-primary btn-sm" onclick="addQuestion()">
+        + Add Question
+    </button>
+</div>
+
+<div id="questions-container">
+    <!-- Questions injected here by JS -->
+</div>
+
+<div class="text-center my-4" id="empty-state" style="display:none !important;">
+    <div class="glass-panel py-5 text-secondary">
+        No questions yet. Click <strong>+ Add Question</strong> to get started.
+    </div>
+</div>
+
+<!-- Bottom Save -->
+<div class="d-flex justify-content-end gap-2 mt-4 mb-5">
+    <button type="button" class="btn btn-outline-primary" onclick="addQuestion()">+ Add Question</button>
+    <button type="submit" class="btn btn-primary px-5">Save Exam</button>
+</div>
+
+</form>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.question-card {
+    background: var(--surface-color);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--surface-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+}
+.question-card:hover {
+    border-color: rgba(59, 130, 246, 0.4);
+}
+.question-card .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+.question-number {
+    font-weight: 700;
+    color: var(--primary-color);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.choice-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+}
+.choice-row input[type="text"] {
+    flex: 1;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+.choice-row input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+.correct-radio {
+    accent-color: #10b981;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.correct-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.btn-remove-choice {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0 0.25rem;
+    line-height: 1;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+}
+.btn-remove-choice:hover { opacity: 1; }
+.btn-remove-question {
+    background: none;
+    border: 1px solid #ef4444;
+    color: #ef4444;
+    border-radius: 8px;
+    padding: 0.25rem 0.75rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+}
+.btn-remove-question:hover {
+    background: #ef4444;
+    color: white;
+}
+.choices-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 1rem 0 0.75rem 0;
+}
+.choices-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.btn-add-choice {
+    background: none;
+    border: 1px solid rgba(59,130,246,0.4);
+    color: var(--primary-color);
+    border-radius: 8px;
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+}
+.btn-add-choice:hover {
+    background: rgba(59,130,246,0.15);
+}
+.form-control, .form-select {
+    background: rgba(15, 23, 42, 0.5) !important;
+    border: 1px solid var(--surface-border) !important;
+    color: var(--text-primary) !important;
+    border-radius: 8px !important;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15) !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let questionCount = 0;
+const existingQuestions = {{ existing_questions_json|safe }};
+
+function addQuestion(data) {
+    const idx = questionCount++;
+    const container = document.getElementById('questions-container');
+    const qNum = container.children.length + 1;
+
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `q-card-${idx}`;
+    card.innerHTML = `
+        <div class="q-header">
+            <span class="question-number">Question ${qNum}</span>
+            <button type="button" class="btn-remove-question" onclick="removeQuestion('q-card-${idx}')">✕ Remove</button>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-9">
+                <input type="text" name="question_${idx}_text"
+                       class="form-control"
+                       placeholder="Enter your question here…"
+                       value="${data ? escHtml(data.text) : ''}" required>
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="question_${idx}_points"
+                       class="form-control"
+                       placeholder="Points"
+                       min="1" value="${data ? data.points : 10}">
+            </div>
+        </div>
+
+        <div class="choices-header mt-3">
+            <span class="choices-label">Answer Choices <span class="text-secondary">(select the correct one)</span></span>
+            <button type="button" class="btn-add-choice" onclick="addChoice(${idx})">+ Add Choice</button>
+        </div>
+        <div id="choices-${idx}"></div>
+    `;
+
+    container.appendChild(card);
+    renumberQuestions();
+
+    // Pre-fill choices
+    if (data && data.choices) {
+        data.choices.forEach((c, ci) => addChoice(idx, c.text, c.is_correct));
+    } else {
+        addChoice(idx, '', false);
+        addChoice(idx, '', false);
+        addChoice(idx, '', false);
+        addChoice(idx, '', false);
+    }
+}
+
+function addChoice(qIdx, text='', isCorrect=false) {
+    const container = document.getElementById(`choices-${qIdx}`);
+    const cIdx = container.children.length;
+    const row = document.createElement('div');
+    row.className = 'choice-row';
+    row.innerHTML = `
+        <input type="radio" name="question_${qIdx}_correct"
+               value="${cIdx}" class="correct-radio"
+               title="Mark as correct answer"
+               ${isCorrect ? 'checked' : ''}>
+        <input type="text" name="question_${qIdx}_choice_${cIdx}_text"
+               placeholder="Choice ${cIdx + 1}"
+               value="${escHtml(text)}">
+        <span class="correct-label">✓ Correct</span>
+        <button type="button" class="btn-remove-choice" onclick="removeChoice(this, ${qIdx})">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+function removeChoice(btn, qIdx) {
+    const row = btn.closest('.choice-row');
+    const container = document.getElementById(`choices-${qIdx}`);
+    if (container.children.length <= 2) {
+        alert('Each question must have at least 2 choices.');
+        return;
+    }
+    row.remove();
+    renameChoices(qIdx);
+}
+
+function renameChoices(qIdx) {
+    const container = document.getElementById(`choices-${qIdx}`);
+    Array.from(container.children).forEach((row, i) => {
+        row.querySelector('input[type=radio]').value = i;
+        const textInput = row.querySelector('input[type=text]');
+        textInput.name = `question_${qIdx}_choice_${i}_text`;
+        textInput.placeholder = `Choice ${i + 1}`;
+    });
+}
+
+function removeQuestion(cardId) {
+    document.getElementById(cardId).remove();
+    renumberQuestions();
+}
+
+function renumberQuestions() {
+    const cards = document.querySelectorAll('.question-card');
+    cards.forEach((card, i) => {
+        card.querySelector('.question-number').textContent = `Question ${i + 1}`;
+    });
+    const emptyState = document.getElementById('empty-state');
+    if (emptyState) emptyState.style.display = cards.length === 0 ? 'block' : 'none';
+}
+
+function escHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+// On load: restore existing questions (edit mode) or start with one blank
+document.addEventListener('DOMContentLoaded', () => {
+    if (existingQuestions.length > 0) {
+        existingQuestions.forEach(q => addQuestion(q));
+    } else {
+        addQuestion();
+    }
+});
+</script>
+{% endblock %}

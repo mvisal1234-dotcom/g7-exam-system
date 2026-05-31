@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - G7 Exam System{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-4">Available Exams</h2>
+        <div class="row g-4">
+            {% for exam in available_exams %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 glass-panel p-0">
+                        <div class="card-body p-4">
+                            <h4 class="card-title text-primary">{{ exam.title }}</h4>
+                            <p class="text-secondary mt-2">{{ exam.description|truncatewords:20 }}</p>
+                            <div class="d-flex align-items-center mt-3 text-secondary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clock me-2" viewBox="0 0 16 16">
+                                    <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                    <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                                </svg>
+                                {{ exam.duration_minutes }} Minutes
+                            </div>
+                        </div>
+                        <div class="card-footer p-4 border-top-0 pt-0">
+                            <a href="{% url 'take_exam' exam.id %}" class="btn btn-primary w-100">Take Exam</a>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-info glass-panel text-center text-secondary border-0">
+                        No exams available at the moment.
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">Past Results</h2>
+        <div class="glass-panel p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0" style="background: transparent;">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3 border-0 border-bottom border-secondary text-secondary">Exam Title</th>
+                            <th class="px-4 py-3 border-0 border-bottom border-secondary text-secondary">Date Taken</th>
+                            <th class="px-4 py-3 border-0 border-bottom border-secondary text-secondary">Score</th>
+                            <th class="px-4 py-3 border-0 border-bottom border-secondary text-secondary text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in taken_exams %}
+                        <tr>
+                            <td class="px-4 py-3 border-0 border-bottom border-secondary align-middle">{{ result.exam.title }}</td>
+                            <td class="px-4 py-3 border-0 border-bottom border-secondary align-middle">{{ result.completed_at|date:"M d, Y H:i" }}</td>
+                            <td class="px-4 py-3 border-0 border-bottom border-secondary align-middle">
+                                {% if result.score is not None %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2 fs-6">{{ result.score }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-3 border-0 border-bottom border-secondary align-middle text-end">
+                                <a href="{% url 'exam_result' result.id %}" class="btn btn-sm btn-outline-primary">View Report</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="px-4 py-4 text-center text-secondary border-0">No past exams found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

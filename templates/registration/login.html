@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Login - G7 Exam System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-4">
+        <div class="glass-panel">
+            <h2 class="text-center mb-4">Welcome Back</h2>
+            <form method="post">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <button type="submit" class="btn btn-primary w-100 mt-3">Login</button>
+            </form>
+            <div class="mt-4 text-center">
+                <span class="text-secondary">Don't have an account?</span>
+                <a href="{% url 'register' %}" class="text-primary text-decoration-none ms-1">Register</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

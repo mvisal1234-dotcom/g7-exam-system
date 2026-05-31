@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ exam.title }} Results - Teacher View{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">{{ exam.title }}</h2>
+        <p class="text-secondary mb-0">Student-by-student result breakdown &middot; {{ exam.duration_minutes }} min &middot; Max {{ total_points }} pts</p>
+    </div>
+    <a href="{% url 'teacher_results' %}" class="btn btn-outline-primary">← All Exams</a>
+</div>
+
+<!-- Summary Stats Row -->
+<div class="row g-3 mb-5">
+    <div class="col-6 col-md-3">
+        <div class="glass-panel text-center py-4">
+            <div class="display-6 fw-bold text-primary">{{ student_exams.count }}</div>
+            <div class="text-secondary mt-1">Total Attempts</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="glass-panel text-center py-4">
+            <div class="display-6 fw-bold text-success">
+                {% if stats.avg_score %}{{ stats.avg_score|floatformat:1 }}{% else %}—{% endif %}
+            </div>
+            <div class="text-secondary mt-1">Average Score</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="glass-panel text-center py-4">
+            <div class="display-6 fw-bold" style="color: #f59e0b;">
+                {% if stats.top_score %}{{ stats.top_score }}{% else %}—{% endif %}
+            </div>
+            <div class="text-secondary mt-1">Highest Score</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="glass-panel text-center py-4">
+            <div class="display-6 fw-bold" style="color: var(--danger);">
+                {% if stats.low_score %}{{ stats.low_score }}{% else %}—{% endif %}
+            </div>
+            <div class="text-secondary mt-1">Lowest Score</div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Results Table -->
+<div class="glass-panel p-0 overflow-hidden">
+    <div class="px-4 py-3 border-bottom" style="border-color: var(--surface-border) !important;">
+        <h5 class="mb-0">All Student Results</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0" style="background: transparent;">
+            <thead>
+                <tr>
+                    <th class="px-4 py-3 border-0 text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.1) !important;">#</th>
+                    <th class="px-4 py-3 border-0 text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.1) !important;">Student</th>
+                    <th class="px-4 py-3 border-0 text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.1) !important;">Date Submitted</th>
+                    <th class="px-4 py-3 border-0 text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.1) !important;">Score / {{ total_points }}</th>
+                    <th class="px-4 py-3 border-0 text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.1) !important;">Performance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for se in student_exams %}
+                {% with pct=se.score|default:0 %}
+                <tr>
+                    <td class="px-4 py-3 align-middle text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.05) !important;">{{ forloop.counter }}</td>
+                    <td class="px-4 py-3 align-middle fw-semibold" style="border-bottom: 1px solid rgba(255,255,255,0.05) !important;">
+                        {{ se.student.username }}
+                        {% if se.student.get_full_name %}
+                        <span class="text-secondary fw-normal small ms-1">({{ se.student.get_full_name }})</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 align-middle text-secondary" style="border-bottom: 1px solid rgba(255,255,255,0.05) !important;">
+                        {{ se.completed_at|date:"M d, Y H:i"|default:"In progress" }}
+                    </td>
+                    <td class="px-4 py-3 align-middle" style="border-bottom: 1px solid rgba(255,255,255,0.05) !important;">
+                        {% if se.score is not None %}
+                            <span class="fw-bold fs-5
+                                {% if total_points > 0 and se.score >= total_points|floatformat:0 %}text-success
+                                {% elif total_points > 0 and se.score >= total_points|add:"-5" %}text-warning
+                                {% else %}text-danger{% endif %}">
+                                {{ se.score }}
+                            </span>
+                        {% else %}
+                            <span class="text-secondary">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 align-middle" style="border-bottom: 1px solid rgba(255,255,255,0.05) !important; min-width: 180px;">
+                        {% if se.score is not None and total_points > 0 %}
+                        {% widthratio se.score total_points 100 as pct_val %}
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 100px;">
+                                <div class="progress-bar" role="progressbar"
+                                     style="width: {{ pct_val }}%;
+                                            background: {% if pct_val >= 80 %}#10b981{% elif pct_val >= 50 %}#f59e0b{% else %}#ef4444{% endif %};
+                                            border-radius: 100px;">
+                                </div>
+                            </div>
+                            <span class="text-secondary small">{{ pct_val }}%</span>
+                        </div>
+                        {% else %}
+                        <span class="text-secondary small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-secondary border-0">No students have taken this exam yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

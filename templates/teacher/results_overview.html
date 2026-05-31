@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Results Overview - G7 Exam System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Results Overview</h2>
+        <p class="text-secondary mb-0">All exams and their student performance at a glance.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'exam_builder' %}" class="btn btn-primary">+ New Exam</a>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">← Dashboard</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for exam in exams %}
+    <div class="col-12">
+        <div class="glass-panel p-0 overflow-hidden">
+            <div class="d-flex justify-content-between align-items-center p-4 border-bottom" style="border-color: var(--surface-border) !important;">
+                <div>
+                    <h4 class="mb-1 text-primary">{{ exam.title }}</h4>
+                    <span class="text-secondary small">
+                        {{ exam.start_time|date:"M d, Y" }} &ndash; {{ exam.end_time|date:"M d, Y" }} &middot; {{ exam.duration_minutes }} min
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-4">
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold text-primary">{{ exam.total_attempts }}</div>
+                        <div class="text-secondary small">Students</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold text-success">
+                            {% if exam.avg_score %}{{ exam.avg_score|floatformat:1 }}{% else %}—{% endif %}
+                        </div>
+                        <div class="text-secondary small">Avg Score</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold" style="color: #f59e0b;">
+                            {% if exam.top_score %}{{ exam.top_score }}{% else %}—{% endif %}
+                        </div>
+                        <div class="text-secondary small">Top Score</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold" style="color: var(--danger);">
+                            {% if exam.low_score %}{{ exam.low_score }}{% else %}—{% endif %}
+                        </div>
+                        <div class="text-secondary small">Low Score</div>
+                    </div>
+                    <a href="{% url 'teacher_exam_detail' exam.id %}" class="btn btn-primary ms-2">View Details</a>
+                    <a href="{% url 'exam_builder_edit' exam.id %}" class="btn btn-outline-secondary ms-1">✏ Edit</a>
+                </div>
+            </div>
+
+            {% if exam.total_attempts > 0 %}
+            <div class="px-4 py-3">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="text-secondary small">Class Average</span>
+                    <span class="ms-auto text-secondary small">{{ exam.avg_score|floatformat:1 }} pts</span>
+                </div>
+                <div class="progress" style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 100px;">
+                    {% with pct=exam.avg_score %}
+                    <div class="progress-bar" role="progressbar"
+                         style="width: {{ pct|default:0|floatformat:0 }}%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 100px;">
+                    </div>
+                    {% endwith %}
+                </div>
+            </div>
+            {% else %}
+            <div class="px-4 py-3 text-secondary small">No students have attempted this exam yet.</div>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="glass-panel text-center text-secondary py-5">No exams have been created yet.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
